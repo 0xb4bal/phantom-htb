@@ -55,7 +55,7 @@ npm install -g @anthropic-ai/claude-code
 ### 2. Clone this repo
 ```bash
 git clone https://github.com/0xb4bal/phantom-htb.git
-cd htb-agent
+cd phantom-htb
 ```
 
 ### 3. Connect HTB VPN
@@ -185,7 +185,7 @@ EOF
 ## File Structure
 
 ```
-htb-agent/
+phantom-htb/
 ├── CLAUDE.md               ← Agent brain (read this first in Claude Code)
 ├── README.md               ← This file
 ├── skills/
