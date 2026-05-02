@@ -1,0 +1,31 @@
+{
+  "agent": "PHANTOM",
+  "version": "1.0.0",
+  "session_id": null,
+  "target": {
+    "ip": null,
+    "hostname": null,
+    "os": null,
+    "difficulty": null
+  },
+  "phase": "IDLE",
+  "phases_completed": [],
+  "iteration": 0,
+  "findings": {
+    "open_ports": [],
+    "services": {},
+    "web_paths": [],
+    "credentials": [],
+    "vulnerabilities": [],
+    "exploits_tried": []
+  },
+  "flags": {
+    "user": null,
+    "root": null
+  },
+  "wiki_pages_created": [],
+  "last_command": null,
+  "last_output_file": null,
+  "hypotheses": [],
+  "blockers": []
+}

@@ -1,0 +1,111 @@
+# Skill: /recon — Phase 1 Reconnaissance
+
+## Trigger
+User types `/recon` or agent enters Phase 1.
+
+## What This Skill Does
+Runs systematic reconnaissance against HTB target.
+Token-efficient output. Wiki-updated after each tool.
+
+---
+
+## Pre-flight Check
+
+```bash
+# Verify VPN
+ip a show tun0 | grep inet
+ping -c 1 $TARGET
+
+# Check tools available
+which nmap gobuster ffuf nikto enum4linux smbclient
+```
+
+If tun0 not up: tell user to connect HTB VPN. Stop.
+If TARGET not set: ask for IP. Stop.
+
+---
+
+## Step 1: Fast Scan
+
+```bash
+nmap -sV -sC -T4 --open -oN raw/${SESSION}_nmap_fast.txt $TARGET
+```
+
+Parse output:
+- Extract: open ports, services, versions, scripts output
+- Write to: `wiki/targets/${TARGET_NAME}.md` → Open Ports table
+- Log: `wiki/log.md` → `## [TIMESTAMP] recon | nmap fast scan`
+
+## Step 2: Full Port Scan (background)
+
+```bash
+nmap -p- -T4 --min-rate 5000 -oN raw/${SESSION}_nmap_full.txt $TARGET &
+```
+
+Run in background. Continue to Step 3 while this runs.
+
+## Step 3: Service-Specific Enum
+
+For each open port found in Step 1:
+
+### HTTP/HTTPS (80, 443, 8080, 8443)
+```bash
+gobuster dir -u http://$TARGET -w /usr/share/wordlists/dirb/common.txt \
+  -o raw/${SESSION}_gobuster.txt -t 50 --no-error
+curl -s -I http://$TARGET   # grab headers
+nikto -h http://$TARGET -o raw/${SESSION}_nikto.txt
+```
+
+### SMB (445, 139)
+```bash
+enum4linux -a $TARGET | tee raw/${SESSION}_enum4linux.txt
+smbclient -L \\$TARGET -N
+nmap --script smb-vuln* -p 445 $TARGET
+```
+
+### FTP (21)
+```bash
+ftp $TARGET  # try anonymous:anonymous
+nmap --script ftp-anon,ftp-bounce -p 21 $TARGET
+```
+
+### SSH (22)
+```bash
+nmap --script ssh-auth-methods,ssh-hostkey -p 22 $TARGET
+# Note version for CVE lookup
+```
+
+### SMTP (25, 587)
+```bash
+nmap --script smtp-enum-users,smtp-commands -p 25 $TARGET
+```
+
+---
+
+## Output: Wiki Update Template
+
+After completing Steps 1-3, update wiki:
+
+```markdown
+# Target: MACHINE_NAME (TARGET_IP)
+> Status: ENUM_PENDING
+
+## Open Ports
+| Port | Protocol | Service | Version |
+|------|----------|---------|---------|
+| 22   | tcp      | ssh     | OpenSSH 7.9 |
+| 80   | tcp      | http    | Apache 2.4.38 |
+...
+```
+
+---
+
+## Response Format (Caveman Mode)
+
+```
+Ports open: 22(ssh), 80(http), 445(smb)
+SSH: OpenSSH 7.9 — check CVE-2023-38408
+HTTP: Apache 2.4.38 — running web enum
+SMB: anonymous enabled — enum4linux running
+Next: web recon + smb shares
+```
